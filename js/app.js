@@ -13,6 +13,14 @@ const solutionContainer = document.getElementById('solutionContainer');
 const downloadStudentPdfBtn = document.getElementById('downloadStudentPdfBtn');
 const downloadTeacherPdfBtn = document.getElementById('downloadTeacherPdfBtn');
 const newExerciseBtn = document.getElementById('newExerciseBtn');
+const aiWarningBanner = document.getElementById('aiWarningBanner');
+
+// Banner de aviso de la IA (fuera de #solutionContainer). textContent: sin HTML.
+function setAiWarning(message) {
+  if (!aiWarningBanner) return;
+  aiWarningBanner.textContent = message ? `⚠️ ${message}` : '';
+  aiWarningBanner.classList.toggle('hidden', !message);
+}
 
 // Selectores del Modal de Licencia
 const licenseModal = document.getElementById('licenseModal');
@@ -690,6 +698,7 @@ if (newExerciseBtn) {
     // 1. Limpiar estado de la solución en memoria y en sessionStorage
     lastResolvedMarkdown = null;
     sessionStorage.removeItem('myaulastudio_last_solution');
+    setAiWarning(null);
 
     // 2. Limpiar texto de entrada y archivos adjuntos
     if (problemInput) problemInput.value = '';
@@ -974,6 +983,7 @@ if (resolveBtn) {
     if (downloadStudentPdfBtn) downloadStudentPdfBtn.classList.add('hidden');
     if (downloadTeacherPdfBtn) downloadTeacherPdfBtn.classList.add('hidden');
     if (newExerciseBtn) newExerciseBtn.classList.add('hidden');
+    setAiWarning(null);
 
     const loaderSubtext = APP_CONFIG.MOCK_MODE
       ? '🔧 Modo Simulación (Coste 0) activado...'
@@ -1054,6 +1064,9 @@ if (resolveBtn) {
         subject,
         signal: currentAbortController.signal // <-- Pasamos el signal
       });
+
+      // Aviso no fatal (p. ej. respuesta cortada): banner fuera del documento
+      setAiWarning(ApiClient.lastWarning);
 
       // Guardamos en memoria y en sessionStorage
       lastResolvedMarkdown = rawMarkdown;

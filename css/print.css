@@ -221,3 +221,7 @@ body.mode-student-print .portada .tag-alumno {
 *::-webkit-scrollbar {
   display: none !important;
 }
+/* Aviso de la IA (pantalla): nunca se imprime */
+.aviso-respuesta {
+  display: none !important;
+}

@@ -4,6 +4,12 @@
 
 const ApiClient = {
   /**
+   * Aviso no fatal de la última llamada (p. ej. respuesta cortada por MAX_TOKENS).
+   * Se reinicia en cada resolveExercise. No viaja en el Markdown para no acabar en los PDF.
+   */
+  lastWarning: null,
+
+  /**
    * Envía la petición a la IA o devuelve datos simulados si MOCK_MODE está activo.
    * @param {Object} params
    * @param {string} params.provider - 'gemini' | 'openai'
@@ -25,6 +31,8 @@ const ApiClient = {
     subject = 'math',
     signal = null // <-- Parámetro de cancelación
   }) {
+    this.lastWarning = null;
+
     // ----------------------------------------------------------------------
     // 1. MODO SIMULACIÓN (Coste Cero / Sin consumo de red)
     // ----------------------------------------------------------------------
@@ -142,11 +150,50 @@ const ApiClient = {
         throw new Error(data.error.message || `Error devuelto por Gemini (${modelId})`);
       }
 
-      if (!data.candidates || !data.candidates[0]?.content?.parts?.[0]?.text) {
-        throw new Error('Gemini devolvió una respuesta vacía o el contenido fue retenido por filtros de seguridad.');
+      // Consumo de tokens (solo consola, útil para ajustar maxOutputTokens)
+      if (data.usageMetadata) {
+        const u = data.usageMetadata;
+        console.info(
+          `[Gemini ${modelId}] tokens → prompt: ${u.promptTokenCount ?? '?'}, ` +
+          `respuesta: ${u.candidatesTokenCount ?? '?'}, ` +
+          `razonamiento: ${u.thoughtsTokenCount ?? 0}, total: ${u.totalTokenCount ?? '?'}`
+        );
       }
 
-      return data.candidates[0].content.parts[0].text;
+      const candidate = data.candidates?.[0];
+
+      // Une solo las partes de texto de la respuesta, ignorando las de razonamiento
+      const responseParts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
+      const text = responseParts
+        .filter(part => typeof part.text === 'string' && part.thought !== true)
+        .map(part => part.text)
+        .join('');
+
+      const finishReason = candidate?.finishReason;
+      const blockReason = data.promptFeedback?.blockReason;
+
+      if (!text.trim()) {
+        if (blockReason) {
+          throw new Error(`Gemini bloqueó la petición por sus filtros de seguridad (${blockReason}). Revisa el enunciado o los adjuntos e inténtalo de nuevo.`);
+        }
+        if (finishReason === 'MAX_TOKENS') {
+          throw new Error('La respuesta se agotó antes de generar texto (límite de longitud). Prueba con menos ejercicios o adjuntos.');
+        }
+        if (finishReason && finishReason !== 'STOP') {
+          throw new Error(`Gemini no generó respuesta (motivo: ${finishReason}). Inténtalo de nuevo.`);
+        }
+        throw new Error('Gemini devolvió una respuesta vacía.');
+      }
+
+      if (finishReason === 'MAX_TOKENS') {
+        this.lastWarning = 'La respuesta se ha cortado por límite de longitud: puede faltar parte de los ejercicios o del solucionario. Prueba con menos ejercicios o adjuntos.';
+        console.warn('[Gemini] finishReason=MAX_TOKENS: respuesta incompleta.');
+      } else if (finishReason && finishReason !== 'STOP') {
+        this.lastWarning = `La respuesta puede estar incompleta (motivo de finalización: ${finishReason}).`;
+        console.warn(`[Gemini] finishReason=${finishReason}: respuesta posiblemente incompleta.`);
+      }
+
+      return text;
     }
 
     // ----------------------------------------------------------------------
