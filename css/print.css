@@ -8,17 +8,24 @@
    1. Páginas
    -------------------------------------------------------------------------- */
 
-/* Contenido: márgenes reales en CADA página.
-   (Con margin: 0 global, el padding superior/inferior de un contenedor solo
-   se aplica en su primer/último fragmento, y las páginas 3+ quedarían
-   pegadas al borde del papel.) */
+/* Contenido: márgenes verticales reales en CADA página (18 mm arriba y abajo).
+   Los laterales (20 mm) los pone el padding de .contenido-documento, porque
+   ese contenedor mide 210mm (ancho completo) y márgenes laterales aquí lo
+   desbordarían.
+   (Con margin: 0, el padding vertical de un contenedor solo se aplica en su
+   primer/último fragmento, y las páginas intermedias quedaban pegadas al
+   borde del papel.)
+   OJO: si el diálogo de impresión usa Márgenes distintos de "Predeterminado",
+   el navegador ignora este @page. */
 @page {
   size: A4 portrait;
-  margin: 0;
+  margin: 18mm 0;
 }
 
-/* Portada: página con nombre y sangrado total. Al cambiar de nombre de
-   página, Chromium fuerza el salto automáticamente. */
+/* Portada: página con nombre y sangrado total. Se asigna con `page: cover`
+   en .portada; sin esa propiedad esta regla no se aplicaría y la portada
+   heredaría los márgenes de @page. Al cambiar de nombre de página, Chromium
+   fuerza el salto automáticamente. */
 @page cover {
   size: A4 portrait;
   margin: 0;
@@ -87,6 +94,7 @@ main > section:last-child,
    4. Portada · página 1 · full bleed
    -------------------------------------------------------------------------- */
 .portada {
+  page: cover; /* usa @page cover (margin: 0): portada a sangre */
   display: flex !important;
   flex-direction: column !important;
   box-sizing: border-box !important;
@@ -121,13 +129,14 @@ main > section:last-child,
 
 /* --------------------------------------------------------------------------
    5. Contenido · página 2 en adelante
-   Los márgenes los pone @page; el contenedor no añade padding propio.
+   Los márgenes verticales los pone @page (18mm); el contenedor solo añade
+   los laterales.
    -------------------------------------------------------------------------- */
 .contenido-documento {
   box-sizing: border-box !important;
   width: 210mm !important;
   margin: 0 auto !important;
-  padding: 22mm 20mm 20mm !important; /* Márgenes estándar de lectura */
+  padding: 0 20mm !important; /* Laterales; arriba/abajo, @page */
   border-radius: 0 !important;
   background: #ffffff !important;
 }
