@@ -847,7 +847,32 @@ function setToolMode(mode) {
   if (tabModeCreate) tabModeCreate.className = (mode === 'create_exam') ? activeClass : inactiveClass;
   if (tabModeCorrect) tabModeCorrect.className = (mode === 'correct') ? activeClass : inactiveClass;
 
-  // Listener reactivo al cambiar entre Modo Rápido (Flash) y Modo Profundo (Pro)
+  // Visibilidad de paneles auxiliares
+  if (examConfigContainer) examConfigContainer.classList.toggle('hidden', mode !== 'create_exam');
+  if (correctConfigContainer) correctConfigContainer.classList.toggle('hidden', mode !== 'correct');
+
+  // Textos adaptados
+  if (mode === 'correct') {
+    if (block3Title) block3Title.innerHTML = '<span>🔍</span> 3. Corregir Tarea / Examen';
+    if (resolveBtn) resolveBtn.textContent = '🔍 Corregir Ejercicio';
+  } else if (mode === 'create_exam') {
+    if (block3Title) block3Title.innerHTML = '<span>📝</span> 3. Crear Examen / Ficha';
+    if (resolveBtn) resolveBtn.textContent = '✨ Generar Examen';
+  } else {
+    if (block3Title) block3Title.innerHTML = '<span>✍️</span> 3. Resolver Ejercicio';
+    if (resolveBtn) resolveBtn.textContent = 'Resolver Ejercicio';
+  }
+
+  updateFileListUI();
+  updateResolveButtonState();
+}
+
+if (tabModeSolve) tabModeSolve.addEventListener('click', () => setToolMode('solve'));
+if (tabModeCreate) tabModeCreate.addEventListener('click', () => setToolMode('create_exam'));
+if (tabModeCorrect) tabModeCorrect.addEventListener('click', () => setToolMode('correct')); // <-- NUEVO
+
+// Listener reactivo al cambiar entre Modo Rápido (Flash) y Modo Profundo (Pro).
+// Se registra una sola vez al cargar (antes vivía dentro de setToolMode y se duplicaba).
 document.querySelectorAll('input[name="engineMode"]').forEach(radio => {
   radio.addEventListener('change', (e) => {
     const savedKey = localStorage.getItem(APP_CONFIG.STORAGE_LICENSE_KEY) || '';
@@ -894,38 +919,6 @@ if (engineProLabel) {
       }
     }
   });
-}
-
-  // Visibilidad de paneles auxiliares
-  if (examConfigContainer) examConfigContainer.classList.toggle('hidden', mode !== 'create_exam');
-  if (correctConfigContainer) correctConfigContainer.classList.toggle('hidden', mode !== 'correct');
-
-  // Textos adaptados
-  if (mode === 'correct') {
-    if (block3Title) block3Title.innerHTML = '<span>🔍</span> 3. Corregir Tarea / Examen';
-    if (resolveBtn) resolveBtn.textContent = '🔍 Corregir Ejercicio';
-  } else if (mode === 'create_exam') {
-    if (block3Title) block3Title.innerHTML = '<span>📝</span> 3. Crear Examen / Ficha';
-    if (resolveBtn) resolveBtn.textContent = '✨ Generar Examen';
-  } else {
-    if (block3Title) block3Title.innerHTML = '<span>✍️</span> 3. Resolver Ejercicio';
-    if (resolveBtn) resolveBtn.textContent = 'Resolver Ejercicio';
-  }
-
-  updateFileListUI();
-  updateResolveButtonState();
-}
-
-if (tabModeSolve) tabModeSolve.addEventListener('click', () => setToolMode('solve'));
-if (tabModeCreate) tabModeCreate.addEventListener('click', () => setToolMode('create_exam'));
-if (tabModeCorrect) tabModeCorrect.addEventListener('click', () => setToolMode('correct')); // <-- NUEVO
-
-if (tabModeSolve) {
-  tabModeSolve.addEventListener('click', () => setToolMode('solve'));
-}
-
-if (tabModeCreate) {
-  tabModeCreate.addEventListener('click', () => setToolMode('create_exam'));
 }
 
 // --------------------------------------------------------------------------
