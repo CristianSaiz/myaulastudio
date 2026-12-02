@@ -1,273 +1,165 @@
 # 🎓 MyAulaStudio · Suite Docente Multidisciplinar
 
-> Plataforma web para docentes, colegios y academias orientada a la resolución pedagógica paso a paso de ejercicios, maquetación matemática con KaTeX y generación automatizada de cuadernos de trabajo y exámenes en PDF (Edición Alumno y Edición Profesor).
+> Web para docentes que resuelve ejercicios paso a paso, crea exámenes y corrige tareas con IA, con fórmulas maquetadas en KaTeX y exportación a dos PDF: edición Alumno (solo enunciados) y edición Profesor (enunciados + solucionario).
 
 ---
 
 ## 📋 Tabla de Contenidos
 
-1. [Visión y Modelo de Negocio](#-visión-y-modelo-de-negocio)
-2. [Características Principales](#-características-principales)
-3. [Materias Soportadas y Enfoque Pedagógico](#-materias-soportadas-y-enfoque-pedagógico)
-4. [Arquitectura del Sistema](#-arquitectura-del-sistema)
-5. [Estructura del Proyecto](#-estructura-del-proyecto)
-6. [Pila Tecnológica (Tech Stack)](#-pila-tecnológica-tech-stack)
-7. [Instalación y Uso en Local](#-instalación-y-uso-en-local)
-8. [Despliegue en Producción](#-despliegue-en-producción)
-   - [Paso 1: Proxy Seguro en Cloudflare Workers](#paso-1-proxy-seguro-en-cloudflare-workers)
-   - [Paso 2: Frontend en Vercel](#paso-2-frontend-en-vercel)
-9. [Configuración y Variables](#-configuración-y-variables)
-10. [Hoja de Ruta (Roadmap)](#-hoja-de-ruta-roadmap)
-11. [Licencia y Créditos](#-licencia-y-créditos)
+1. [Qué hace](#-qué-hace)
+2. [Materias y niveles](#-materias-y-niveles)
+3. [Arquitectura](#-arquitectura)
+4. [Estructura del proyecto](#-estructura-del-proyecto)
+5. [Pila tecnológica](#-pila-tecnológica)
+6. [Uso en local](#-uso-en-local)
+7. [Despliegue](#-despliegue)
+8. [Licencias y límites](#-licencias-y-límites)
+9. [Configuración](#-configuración)
+10. [Impresión a PDF](#-impresión-a-pdf)
+11. [Licencia y créditos](#-licencia-y-créditos)
 
 ---
 
-## 💡 Visión y Modelo de Negocio
+## ✨ Qué hace
 
-**MyAulaStudio** resuelve la carga operativa de profesores y academias al preparar material didáctico, exámenes y solucionarios. 
+Tres herramientas, seleccionables con pestañas:
 
-- **Arquitectura de Coste Fijo Cero (0 €/mes):** El frontend se sirve como sitio estático de alto rendimiento en Vercel, y las llamadas a la IA se gestionan mediante un Cloudflare Worker serverless o de manera directa por el cliente.
-- **Modelo Híbrido (Centralizado vs. BYOK):**
-  - **SaaS Comercial Llave en Mano:** La plataforma utiliza el Worker con la clave del creador centralizada para ofrecer suscripciones mensuales (15 € – 30 €/mes por centro).
-  - **Modo BYOK (*Bring Your Own Key*):** Si un docente o centro introduce su propia API Key de Google Gemini en la interfaz, la aplicación realiza llamadas directas sin pasar por el Worker ni generar costes al administrador.
+- **Resolver:** se entregan ejercicios (texto, fotos o PDF, hasta 7 adjuntos) y la IA los resuelve paso a paso.
+- **Crear examen:** genera desde cero un examen o ficha con 2–5 ejercicios.
+- **Corregir:** corrige un examen manuscrito o transcrito de un alumno.
 
----
+Además:
 
-## ✨ Características Principales
+- **Selector de motor:** ⚡ *Rápido* (`gemini-3.8-flash`) para ejercicios habituales y 🧠 *Profundo* (`gemini-3.1-pro-preview`) para razonamientos complejos. El modo Profundo requiere licencia VIP.
+- **Fórmulas LaTeX** (`$…$` y `$$…$$`) renderizadas con KaTeX, con matrices, determinantes y gráficas SVG cuando el enunciado las pide.
+- **Doble exportación a PDF:** 🎒 Alumno (solo enunciados) y 👨‍🏫 Profesor (enunciados + solucionario).
+- **Portada A4 personalizable:** nombre del centro, lema, curso y logotipo.
 
-- **Resolución Multidisciplinar Adaptada:** Prompts maestros calibrados para niveles de ESO, Bachillerato y pruebas de acceso universitario (EBAU / Selectividad).
-- **Entrada Multimodal:** Admite transcripciones textuales y subida simultánea de hasta 7 archivos adjuntos (imágenes manuscritas, fotos de libros o documentos PDF).
-- **Selector de Motor Inteligente:**
-  - ⚡ **Rápido (`Flash` - `gemini-3.8-flash`):** Respuesta en ~3 segundos, óptimo para ejercicios de clase estándar y flujos ágiles.
-  - 🧠 **Profundo (`Pro` - `gemini-3.1-pro`):** Razonamiento deductivo avanzado (~15-20 s) para problemas abstractos, demostraciones teóricas y análisis sintácticos complejos.
-- **Maquetación Matemática de Alta Precisión:** Renderizado en tiempo real de sintaxis LaTeX ($ y $$) mediante KaTeX, con tratamiento riguroso de matrices, determinantes y delimitadores.
-- **Doble Exportación a PDF (Dual Print Engine):**
-  - 🎒 **Versión Alumno:** Cuaderno maquetado exclusivamente con los enunciados y espacio de trabajo, ideal para deberes o pruebas evaluables.
-  - 👨‍🏫 **Versión Profesor:** Solucionario didáctico completo con todo el desarrollo analítico, autocomprobación y justificación teórica.
-- **Diseño Editorial y Marca Blanca:** Portada A4 personalizable en vivo con el nombre del centro educativo, lema/subtítulo, curso lectivo y distintivos de uso docente.
+## 📚 Materias y niveles
 
----
+- **Materias:** Matemáticas (con Física y Química), Lengua Castellana y Literatura, e Inglés.
+- **Niveles:** Primaria, ESO, Bachillerato y Universidad.
+- En Lengua e Inglés los prompts prohíben LaTeX, porque KaTeX deformaría el texto.
 
-## 📚 Materias Soportadas y Enfoque Pedagógico
-
-### 1. Ciencias (Matemáticas, Física y Química)
-- Transcripción fiel de enunciados numéricos y manuscritos.
-- Explicación teórica inicial antes de aplicar leyes o identidades.
-- Cálculos paso a paso con fórmulas en LaTeX estricto y sustitución numérica explícita.
-- Autocomprobación de soluciones y enmarcado del resultado definitivo.
-
-### 2. Lengua Castellana y Literatura
-- Transcripción y segmentación de oraciones compuestas.
-- Desglose jerárquico multinivel: Oración principal, proposiciones coordinadas/subordinadas, sintagmas y funciones sintácticas (Sujeto, Predicado, CD, CI, CRég, CC, etc.).
-- Explicación de morfología, valores del *se* y referencias a la normativa RAE.
-
-### 3. Inglés (Exámenes Oficiales y EBAU)
-- Resolución de ejercicios de gramática, transformación de frases (*rephrasing*), lectura y redacción.
-- Explicación en español de la regla subyacente (voz pasiva, condicionales, *phrasal verbs*, estilo indirecto).
-- Sección de vocabulario clave con transcripción fonética aproximada o traducción contextual.
-
----
-
-## 🏗 Arquitectura del Sistema
+## 🏗 Arquitectura
 
 ```text
-┌─────────────────────────────────────────────────────────────────┐
-│                       NAVEGADOR DOCENTE                         │
-│  [ Entrada: Texto / Fotos ] ─── [ Portada / Marca del Centro ]  │
-└────────────────┬───────────────────────────────┬────────────────┘
-                 │ (Sin API Key personal)        │ (Con API Key BYOK)
-                 ▼                               │
-┌───────────────────────────────────┐            │
-│   Cloudflare Worker Proxy         │            │
-│   - CORS Control                  │            │
-│   - Secret GEMINI_API_KEY cifrada │            │
-└────────────────┬──────────────────┘            │
-                 │                               │
-                 ▼                               ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                     API DE GOOGLE GEMINI                        │
-│             gemini-3.8-flash  /  gemini-3.1-pro                 │
-└────────────────────────────────┬────────────────────────────────┘
-                                 │ Markdown + LaTeX
-                                 ▼
-┌─────────────────────────────────────────────────────────────────┐
-│                 MOTOR DE MAQUETACIÓN LOCAL                      │
-│   - Marked.js (Markdown ➔ HTML)                                 │
-│   - KaTeX (LaTeX ➔ Fórmulas vectoriales)                        │
-│   - CSS Print Engine (Reglas de salto de página y huérfanas)    │
-└────────────────────────────────┬────────────────────────────────┘
-                                 │
-                 ┌───────────────┴───────────────┐
-                 ▼                               ▼
-       🎒 PDF Alumno (Enunciados)      👨‍🏫 PDF Profesor (Solucionario)
+Navegador (HTML + JS vanilla)
+   │  texto + adjuntos en base64, cabecera x-license-key
+   ▼
+Cloudflare Worker (worker-cloudflare.js)
+   │  CORS, límite por IP, licencias (VIP / demo), cuotas en KV
+   │  clave GEMINI_API_KEY guardada como secreto
+   ▼
+API de Google Gemini
+   │  Markdown + LaTeX
+   ▼
+Navegador: marked → DOMPurify → KaTeX
+   ├─ 🎒 PDF Alumno    (impresión nativa del navegador + print.css)
+   └─ 👨‍🏫 PDF Profesor (impresión nativa del navegador + print.css)
 ```
 
-## 📂 Estructura del Proyecto
+La IA devuelve un único Markdown con la estructura `PARTE 1 … <div class="page-break"></div> … PARTE 2`. `katex-render.js` lo divide en enunciados y soluciones, y `print.css` oculta las soluciones en el PDF del alumno. **No hay generación de PDF en servidor.**
+
+## 📂 Estructura del proyecto
 
 ```text
 myaulastudio/
-├── index.html              # Interfaz de usuario, estructura semántica y CDN
+├── index.html              # Interfaz, carga de CDN y scripts (el orden importa)
 ├── css/
-│   ├── main.css            # Estilos de maquetación, portada editorial y visor
-│   └── print.css           # Reglas CSS de impresión para exportación a PDF
+│   ├── main.css            # Estilos de pantalla y portada
+│   └── print.css           # Impresión: @page, portada, saltos de página, modo alumno
 ├── js/
-│   ├── config.js           # Configuración global, modelos e interruptores
-│   ├── mock-data.js        # Exportador de portadas, PDFs y respuestas simuladas
-│   ├── prompts.js          # Prompts maestros del sistema por materia
-│   ├── katex-render.js     # Motor de renderizado KaTeX y parseo Markdown
-│   ├── api.js              # Cliente de API híbrido (Worker vs. llamada directa)
-│   ├── pdf-export.js       # Manejo de impresión dual y sanitización
-│   └── app.js              # Controlador principal, estado reactivo y DOM
-└── README.md               # Documentación integral del proyecto
+│   ├── config.js           # APP_CONFIG: MOCK_MODE, WORKER_URL, modelos, claves de localStorage
+│   ├── mock-data.js        # Respuestas simuladas por materia (MOCK_MODE)
+│   ├── prompts.js          # Prompts de la IA por materia y nivel
+│   ├── katex-render.js     # Markdown → HTML, KaTeX y división enunciados/soluciones
+│   ├── api.js              # Cliente: mock o llamada al Worker
+│   ├── pdf-export.js       # Portada, nombre del PDF y sesión de impresión
+│   └── app.js              # Controlador: DOM, estado, licencias y flujo principal
+├── worker-cloudflare.js    # Proxy a Gemini (se despliega a mano en Cloudflare)
+├── vercel.json             # Rewrite a index.html y cabeceras de seguridad
+└── README.md
 ```
 
-## 🛠 Pila Tecnológica (Tech Stack)
+Los `.js` del front son scripts globales cargados en este orden: `config` → `mock-data` → `prompts` → `katex-render` → `api` → `pdf-export` → `app`.
 
-- **Frontend Core:** HTML5 semántico, JavaScript vanilla (ES6+ modular, sin dependencias pesadas ni frameworks de compilación para máxima velocidad y carga instantánea).
-- **Estilos y Maquetación:** Tailwind CSS (utilidades base) y motor CSS3 nativo (`break-inside`, `break-after`, `orphans`, `widows`) para control milimétrico de las páginas impresas.
-- **Motor Matemático:** [KaTeX 0.16.x](https://katex.org/) (renderizado instantáneo de fórmulas en sintaxis LaTeX).
-- **Procesador de Texto:** [Marked.js](https://marked.js.org/) (conversión de Markdown a HTML seguro).
-- **Backend / Seguridad:** [Cloudflare Workers](https://workers.cloudflare.com/) (proxy ultrarrápido con latencia mínima y cifrado de secretos).
-- **Despliegue Web:** [Vercel](https://vercel.com/) (CDN global, certificados HTTPS automáticos y sincronización continua con GitHub).
+## 🛠 Pila tecnológica
 
----
+- **Front:** HTML y JavaScript vanilla, sin build ni módulos. Tailwind (CDN), KaTeX 0.16.8, marked 12.0.2 y DOMPurify 3.1.6.
+- **Backend:** Cloudflare Worker con KV (`LICENCIAS_KV`).
+- **IA:** Google Gemini.
+- **Despliegue del front:** Vercel.
 
-## 💻 Instalación y Uso en Local
+## 💻 Uso en local
 
-1. **Clonar el repositorio:**
-   ```bash
-   git clone https://github.com/CristianSaiz/myaulastudio.git
-   cd myaulastudio
-   ```
-2. **Abrir en local:**
-   Al ser una arquitectura estática sin dependencias de Node.js en tiempo de ejecución, puedes abrir `index.html` directamente en el navegador o iniciar un servidor local ligero:
-   ```bash
-   # Opción A: Con Python
-   python3 -m http.server 8000
-
-   # Opción B: Con Node.js / npx serve
-   npx serve .
-   ```
-
-3. **Modo de pruebas sin consumo de red (`MOCK_MODE`):**
-Para ajustar la maquetación o los estilos sin realizar llamadas externas, activa `MOCK_MODE: true` en `js/config.js`.
-
----
-
-## 🚀 Despliegue en Producción
-
-### Paso 1: Proxy Seguro en Cloudflare Workers
-
-1. Crea un Worker en el panel de Cloudflare (ej. `resolutor-edtech-api`).
-2. Pega y despliega el código del proxy (`worker.js`):
-```javascript
-export default {
-  async fetch(request, env) {
-    const corsHeaders = {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-    };
-
-    if (request.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
-    if (request.method !== 'POST') return new Response('Método no permitido', { status: 405, headers: corsHeaders });
-
-    try {
-      const payload = await request.json();
-      const model = payload.model || 'gemini-3.8-flash';
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`;
-
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload.geminiData)
-      });
-
-      const data = await response.text();
-      return new Response(data, {
-        status: response.status,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
-    } catch (err) {
-      return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: corsHeaders });
-    }
-  }
-};
-
+```bash
+git clone https://github.com/CristianSaiz/myaulastudio.git
+cd myaulastudio
+python3 -m http.server 5500     # o: npx serve -l 5500
 ```
 
+Abre `http://localhost:5500`. Usa el puerto **5500** u **8000**: son los únicos orígenes locales que el Worker permite por CORS.
 
-3. En **Settings > Variables and Secrets**, crea la variable cifrada `GEMINI_API_KEY` con tu clave de Google AI Studio.
+**Modo simulación (`MOCK_MODE`):** para ajustar maquetación o estilos sin gastar IA, pon `MOCK_MODE: true` en `js/config.js`. Responde con datos locales, sin llamar al Worker. **No lo dejes en `true` al hacer commit.**
 
-### Paso 2: Frontend en Vercel
+## 🚀 Despliegue
 
-1. Entra a [Vercel](https://vercel.com) e importa tu repositorio privado `myaulastudio`.
-2. Asigna el nombre del proyecto (`myaulastudio`).
-3. Haz clic en **Deploy**. La web quedará publicada de inmediato bajo el subdominio `https://myaulastudio.vercel.app`.
-4. *(Opcional)* En **Settings > Domains**, vincula el dominio personalizado `myaulastudio.es`.
+### 1. Worker en Cloudflare (a mano)
 
----
+No hay `wrangler.toml`. El código vive en [`worker-cloudflare.js`](worker-cloudflare.js) y hay que pegarlo y desplegarlo en el panel de Cloudflare cada vez que cambie.
 
-## ⚙️ Configuración y Variables
+1. Crea el Worker y pega el contenido de `worker-cloudflare.js`.
+2. En **Settings > Variables and Secrets** crea:
+   - `GEMINI_API_KEY`: clave de Google AI Studio.
+   - `ALLOWED_LICENSES`: claves VIP separadas por comas.
+3. Crea un espacio KV y asócialo al Worker con el nombre `LICENCIAS_KV`. Guarda ahí las claves demo (el valor es el contador de usos).
+4. Copia la URL del Worker en `WORKER_URL` de `js/config.js`.
 
-El archivo `js/config.js` controla los parámetros globales de la aplicación:
+Los secretos y el KV viven solo en Cloudflare, nunca en el repositorio.
+
+### 2. Front en Vercel
+
+Importa el repositorio en Vercel y despliega. `vercel.json` aplica el rewrite a `index.html` y las cabeceras de seguridad. Si cambias de dominio, añade el nuevo origen a la lista CORS de `worker-cloudflare.js`.
+
+## 🔑 Licencias y límites
+
+El Worker decide por pertenencia, no por el texto de la clave:
+
+- **VIP:** clave incluida en `ALLOWED_LICENSES`. Sin cuota y con el motor Profundo disponible.
+- **Demo:** clave guardada en `LICENCIAS_KV`. Solo motor Rápido y 15 usos.
+- **Cualquier otra:** respuesta 401.
+
+Límites del Worker: 10 peticiones por minuto por IP (con `Retry-After` en el 429), petición máxima de 5 MB y hasta 8 partes (1 de texto + 7 adjuntos). Las claves del KV caducan a los 30 días sin uso.
+
+## ⚙️ Configuración
+
+`js/config.js` contiene `APP_CONFIG`, un objeto congelado con, entre otros:
 
 ```javascript
 const APP_CONFIG = {
-  // false = conexión real (Worker / BYOK) | true = respuestas simuladas locales
-  MOCK_MODE: false,
-
-  // Endpoint del proxy seguro en Cloudflare Workers
-  WORKER_URL: 'https://resolutor-edtech-api.c-saiz-montes.workers.dev',
-
+  MOCK_MODE: false,                     // true = respuestas simuladas locales
+  WORKER_URL: 'https://myaulastudio-api.c-saiz-montes.workers.dev',
   MOCK_DELAY_MS: 600,
-  MAX_FILES: 7,
-
-  // Modelos configurados en la suite
+  MAX_FILES: 7,                         // debe coincidir con el límite del Worker
+  TRIAL_MAX_USAGE: 15,                  // debe coincidir con el Worker
   MODELS: {
-    gemini: {
-      flash: 'gemini-3.8-flash',
-      pro: 'gemini-3.1-pro'
-    },
-    openai: {
-      standard: 'gpt-4o-mini'
-    }
+    gemini: { flash: 'gemini-3.8-flash', pro: 'gemini-3.1-pro-preview' }
   },
-
-  // Valores por defecto de la portada editorial
-  DEFAULTS: {
-    academyName: 'Mates, Amor y Magia',
-    academySlogan: 'Donde las matemáticas cobran sentido',
-    academyCourse: '2º Bachillerato · Ciencias',
-    provider: 'gemini',
-    subject: 'math'
-  },
-
-  // Claves para persistencia en localStorage
-  STORAGE_KEYS: {
-    apiKeyPrefix: 'myaulastudio_key_',
-    academyName: 'myaulastudio_academy_name',
-    academySlogan: 'myaulastudio_academy_slogan',
-    academyCourse: 'myaulastudio_academy_course'
-  }
+  DEFAULTS: { /* valores de la portada */ },
+  STORAGE_KEYS: { /* claves de localStorage: licencia, uso demo, datos del centro */ }
 };
-
 ```
 
----
+Los modelos están repetidos en `ALLOWED_MODELS` de `worker-cloudflare.js`. Si cambias uno, cámbialo en ambos sitios.
 
-## 🗺 Hoja de Ruta (Roadmap)
+## 🖨 Impresión a PDF
 
-* [x] **Fase 1:** Prototipo funcional multidisciplinar con entrada de texto e imágenes (hasta 7 adjuntos).
-* [x] **Fase 2:** Integración de KaTeX, marked.js y reglas de impresión CSS libres de roturas de página.
-* [x] **Fase 3:** Sistema de impresión dual (Cuaderno del Alumno vs. Solucionario del Profesor).
-* [x] **Fase 4:** Arquitectura híbrida en Cloudflare Workers para protección de credenciales y modo BYOK.
-* [ ] **Fase 5:** Carga y previsualización de logotipo personalizado del centro en la portada.
-* [ ] **Fase 6:** Panel de administración multi-inquilino (*multi-tenant*) con límites de cuota por centro.
-* [ ] **Fase 7:** Adquisición y configuración de DNS para el dominio comercial `myaulastudio.es`.
+El PDF sale de la impresión nativa del navegador («Guardar como PDF»). Usa **Chrome, Brave o Edge**. En el cuadro de impresión:
 
----
+- **Márgenes:** «Predeterminado». Otras opciones (Ninguno, Mínimo, Personalizado) ignoran los márgenes del CSS.
+- **Encabezados y pies de página:** desmarcado. Si no, el navegador dibuja fecha, título y URL en los márgenes.
 
-## 📄 Licencia
+## 📄 Licencia y créditos
 
-Este proyecto es propiedad privada y confidencial. Desarrollado para uso interno y comercialización bajo la marca **MyAulaStudio**. Todos los derechos reservados.
+Este proyecto es propiedad privada y confidencial. Desarrollado bajo la marca **MyAulaStudio**. Todos los derechos reservados.
