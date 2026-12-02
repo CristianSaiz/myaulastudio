@@ -25,24 +25,11 @@ const APP_CONFIG = {
   // Versión del esquema de persistencia local (para migraciones automáticas)
   STORAGE_SCHEMA_VERSION: 1,
 
-  // Orígenes autorizados (CORS)
-  ALLOWED_ORIGIN: [
-    'https://myaulastudio.vercel.app',
-    'http://localhost:5500',
-    'http://127.0.0.1:5500'
-  ],
-
-  // Clave de licencia guardada en localStorage
-  STORAGE_LICENSE_KEY: 'edtech_license_key',
-
   // Mapeo de identificadores de modelos según el modo seleccionado
   MODELS: {
     gemini: {
       flash: 'gemini-3.8-flash',
       pro: 'gemini-3.1-pro-preview'
-    },
-    openai: {
-      standard: 'gpt-4o-mini'
     }
   },
 
@@ -52,7 +39,6 @@ const APP_CONFIG = {
     academySlogan: 'Excelencia y rigor pedagógico',
     academyCourse: '2º Bachillerato',
     coverTitle: 'Ejercicios Resueltos',
-    provider: 'gemini',
     subject: 'math'
   },
 
@@ -61,7 +47,6 @@ const APP_CONFIG = {
     schemaVersion: 'myaulastudio_schema_version',
     licenseKey: 'edtech_license_key',
     trialUsageCount: 'edtech_trial_usage',
-    apiKeyPrefix: 'myaulastudio_key_',
     academyName: 'myaulastudio_academy_name',
     academySlogan: 'myaulastudio_academy_slogan',
     academyCourse: 'myaulastudio_academy_course',

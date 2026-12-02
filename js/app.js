@@ -277,7 +277,7 @@ function updateLicenseBadge() {
   const licenseBadge = document.getElementById('licenseBadge');
   if (!licenseBadge) return;
 
-  const savedKey = localStorage.getItem(APP_CONFIG.STORAGE_LICENSE_KEY);
+  const savedKey = localStorage.getItem(APP_CONFIG.STORAGE_KEYS.licenseKey);
 
   const engineProRadio = document.querySelector('input[name="engineMode"][value="pro"]');
   const engineFlashRadio = document.querySelector('input[name="engineMode"][value="flash"]');
@@ -884,7 +884,7 @@ if (tabModeCorrect) tabModeCorrect.addEventListener('click', () => setToolMode('
 // Se registra una sola vez al cargar (antes vivía dentro de setToolMode y se duplicaba).
 document.querySelectorAll('input[name="engineMode"]').forEach(radio => {
   radio.addEventListener('change', (e) => {
-    const savedKey = localStorage.getItem(APP_CONFIG.STORAGE_LICENSE_KEY) || '';
+    const savedKey = localStorage.getItem(APP_CONFIG.STORAGE_KEYS.licenseKey) || '';
     const isDemo = savedKey.toUpperCase().includes('DEMO');
     const proNoticeBox = document.getElementById('proNoticeBox');
     const modeHelperText = document.getElementById('modeHelperText');
@@ -914,7 +914,7 @@ document.querySelectorAll('input[name="engineMode"]').forEach(radio => {
 const engineProLabel = document.getElementById('engineProLabel');
 if (engineProLabel) {
   engineProLabel.addEventListener('click', (e) => {
-    const savedKey = localStorage.getItem(APP_CONFIG.STORAGE_LICENSE_KEY) || '';
+    const savedKey = localStorage.getItem(APP_CONFIG.STORAGE_KEYS.licenseKey) || '';
     const isDemo = !savedKey || savedKey.toUpperCase().includes('DEMO');
 
     if (isDemo) {
@@ -1055,8 +1055,6 @@ if (resolveBtn) {
 
       // Petición a la API con la señal de cancelación
       const rawMarkdown = await ApiClient.resolveExercise({
-        provider: 'gemini',
-        apiKey: '',
         systemPrompt,
         userMessage: problem,
         files: uploadedFiles,

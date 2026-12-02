@@ -277,54 +277,5 @@ const PdfExporter = {
       session.printReturned = true;
       this._maybeFinish(session);
     });
-  },
-
-  // Mantener compatibilidad si se llama al nombre antiguo
-  triggerNativePrint(meta = {}, mode = 'teacher') {
-    this.triggerPrint(mode, meta);
-  },
-
-  /**
-   * Exportador auxiliar vía html2pdf.js en caso de requerir descarga binaria
-   * directa sin abrir la interfaz de impresión del sistema.
-   *
-   * @param {HTMLElement|string} element - Elemento o ID del contenedor a exportar
-   * @param {Object} [options] - Parámetros de configuración del PDF
-   * @returns {Promise<void>}
-   */
-  async exportWithHtml2Pdf(element, options = {}) {
-    if (typeof html2pdf === 'undefined') {
-      console.warn('html2pdf.js no se encuentra disponible. Usando impresión nativa.');
-      this.triggerNativePrint();
-      return;
-    }
-
-    const targetElement = typeof element === 'string' ? document.getElementById(element) : element;
-    if (!targetElement) {
-      console.error('PdfExporter: No se encontró el elemento objetivo para exportar a PDF.');
-      return;
-    }
-
-    const filename = options.filename || `${this.buildFileName({ coverTitle: options.coverTitle, subjectName: options.subjectName, type: options.type || 'Soluciones' })}.pdf`;
-
-    const config = {
-      margin: 0,
-      filename: filename,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-        letterRendering: true,
-      },
-      jsPDF: {
-        unit: 'mm',
-        format: 'a4',
-        orientation: 'portrait'
-      },
-      pagebreak: { mode: ['css', 'legacy'] }
-    };
-
-    return html2pdf().set(config).from(targetElement).save();
   }
 };
