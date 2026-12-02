@@ -18,7 +18,7 @@ export default {
       'Access-Control-Allow-Origin': corsOrigin,
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, x-license-key',
-      'Access-Control-Expose-Headers': 'x-usage-count, x-usage-left',
+      'Access-Control-Expose-Headers': 'x-usage-count, x-usage-left, Retry-After',
       'Vary': 'Origin'
     };
 
@@ -43,55 +43,64 @@ export default {
       });
     }
 
-    // ----------------------------------------------------------------------
-    // CONTROL DE FRECUENCIA POR IP (Rate Limiting 100 % Gratis en KV)
-    // ----------------------------------------------------------------------
-    const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
-    if (env.LICENCIAS_KV && clientIp !== 'unknown') {
-      const ipKey = `ratelimit:${clientIp}`;
-      const currentIpRequests = parseInt(await env.LICENCIAS_KV.get(ipKey) || '0', 10);
+    // Respuesta JSON de error: SIEMPRE lleva cabeceras CORS
+    const jsonError = (status, message, extraHeaders = {}) =>
+      new Response(JSON.stringify({ error: message }), {
+        status,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json', ...extraHeaders }
+      });
 
-      // Máximo 10 peticiones por minuto por dirección IP
-      if (currentIpRequests >= 10) {
-        return new Response(JSON.stringify({ 
-          error: 'Demasiadas solicitudes desde tu conexión. Por favor, espera un minuto antes de reintentar.' 
-        }), {
-          status: 429,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
+    // Todo el procesamiento va dentro del try: cualquier excepción devuelve CORS
+    // y evita el error 1101/1102 de Cloudflare sin cabeceras ("Failed to fetch").
+    try {
+      // ----------------------------------------------------------------------
+      // CONTROL DE FRECUENCIA POR IP (Rate Limiting en KV, fail-open)
+      // ----------------------------------------------------------------------
+      const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
+      if (env.LICENCIAS_KV && clientIp !== 'unknown') {
+        try {
+          const ipKey = `ratelimit:${clientIp}`;
+          const currentIpRequests = parseInt(await env.LICENCIAS_KV.get(ipKey) || '0', 10);
+
+          // Máximo 10 peticiones por minuto por dirección IP
+          if (currentIpRequests >= 10) {
+            return jsonError(
+              429,
+              'Demasiadas solicitudes desde tu conexión. Por favor, espera un minuto antes de reintentar.',
+              { 'Retry-After': '60' }
+            );
+          }
+
+          // Incrementa el contador y fija una expiración de 60 segundos en KV
+          await env.LICENCIAS_KV.put(ipKey, String(currentIpRequests + 1), {
+            expirationTtl: 60
+          });
+        } catch (kvErr) {
+          // Si el KV falla (límites del plan gratuito), se deja pasar la petición
+          console.warn('[Worker] Rate-limit KV no disponible, se deja pasar (fail-open):', kvErr);
+        }
       }
 
-      // Incrementa el contador y fija una expiración de 60 segundos en KV
-      await env.LICENCIAS_KV.put(ipKey, String(currentIpRequests + 1), {
-        expirationTtl: 60
-      });
-    }
+      // 2. Límite de carga útil (5 MB). Rechazo temprano por Content-Length
+      //    y, si no viene (chunked), comprobación por longitud sin copiar el cuerpo.
+      const MAX_PAYLOAD_SIZE = 5 * 1024 * 1024; // 5 MB
+      const declaredLength = parseInt(request.headers.get('Content-Length') || '', 10);
+      if (Number.isFinite(declaredLength) && declaredLength > MAX_PAYLOAD_SIZE) {
+        return jsonError(413, 'El tamaño de la petición excede el límite permitido de 5 MB.');
+      }
 
-    // 2. Validación de carga útil real en memoria (Techo estricto de 5 MB)
-    const MAX_PAYLOAD_SIZE = 5 * 1024 * 1024; // 5 MB
-    const rawBody = await request.text();
-    const actualByteLength = new TextEncoder().encode(rawBody).byteLength;
+      const rawBody = await request.text();
+      if (rawBody.length > MAX_PAYLOAD_SIZE) {
+        return jsonError(413, 'El tamaño de la petición excede el límite permitido de 5 MB.');
+      }
 
-    if (actualByteLength > MAX_PAYLOAD_SIZE) {
-      return new Response(JSON.stringify({ 
-        error: 'El tamaño de la petición excede el límite permitido de 5 MB.' 
-      }), {
-        status: 413,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
-    }
+      let payload;
+      try {
+        payload = JSON.parse(rawBody);
+      } catch {
+        return jsonError(400, 'Payload JSON malformado.');
+      }
 
-    let payload;
-    try {
-      payload = JSON.parse(rawBody);
-    } catch {
-      return new Response(JSON.stringify({ error: 'Payload JSON malformado.' }), {
-        status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
-    }
-
-    try {
       // 3. Validación de Licencia
       const licenseKey = request.headers.get('x-license-key')?.trim();
 
